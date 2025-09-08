@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP Server API 测试</title>
+    <link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 HTTP Server API 测试中心</h1>
+        <div class="description">
+            <p>欢迎使用交互式 API 测试平台！这里提供了完整的 HTTP 服务器功能测试，包括 GET、POST、PUT、DELETE 请求，文件操作，以及实时流式传输功能。</p>
+        </div>
+
+        <!-- GET 请求 -->
+        <div class="endpoint-group">
+            <h2>📥 GET 请求测试</h2>
+            
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/</strong> - 首页
+                <button class="test-button" onclick="testAPI('GET', '/', 'response-get-home')">测试首页</button>
+                <div id="response-get-home" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/hello</strong> - 问候消息
+                <button class="test-button" onclick="testAPI('GET', '/hello', 'response-get-hello')">获取问候</button>
+                <div id="response-get-hello" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/users/:id</strong> - 获取用户信息
+                <div class="input-group">
+                    <label>用户ID:</label>
+                    <input type="text" id="user-id-get" value="123" placeholder="请输入用户ID (例如: 123)">
+                </div>
+                <button class="test-button" onclick="testUserAPI('GET')">查询用户</button>
+                <div id="response-get-user" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/files</strong> - 列出上传的文件
+                <button class="test-button" onclick="testAPI('GET', '/files', 'response-get-files')">查看文件列表</button>
+                <div id="response-get-files" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/download/:filename</strong> - 下载文件
+                <div class="input-group">
+                    <label>文件名:</label>
+                    <input type="text" id="download-filename" placeholder="请输入要下载的文件名">
+                </div>
+                <button class="test-button" onclick="testDownload()">📥 下载文件</button>
+                <div id="response-download" class="response-area" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- 流式传输 -->
+        <div class="endpoint-group">
+            <h2>🌊 实时流式传输</h2>
+
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/events</strong> - Server-Sent Events (SSE)
+                <p>实时事件流，支持客户端主动断开连接</p>
+                <button class="test-button" onclick="testSSE()" id="sse-start-btn">🚀 开始 SSE</button>
+                <button class="test-button danger" onclick="stopSSE()" id="sse-stop-btn" style="display:none;">⏹️ 停止 SSE</button>
+                <div id="response-sse" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/chunked</strong> - 分块传输编码
+                <p>HTTP 分块传输，数据分段发送</p>
+                <button class="test-button" onclick="testChunked()">📦 测试分块传输</button>
+                <div id="response-chunked" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/poll</strong> - 长轮询
+                <p>模拟长时间等待的请求响应</p>
+                <button class="test-button" onclick="testAPI('GET', '/poll', 'response-get-poll')">⏳ 测试长轮询</button>
+                <div id="response-get-poll" class="response-area" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- POST 请求 -->
+        <div class="endpoint-group">
+            <h2>📤 POST 请求测试</h2>
+            
+            <div class="endpoint">
+                <span class="method-tag post">POST</span>
+                <strong>/users</strong> - 创建用户
+                <p>创建新用户账户，支持 JSON 格式数据</p>
+                <div class="input-group">
+                    <label>请求体 (JSON):</label>
+                    <textarea id="post-users-body" placeholder='输入JSON数据，例如: {"name": "张三", "email": "zhangsan@example.com"}'>{"name": "张三", "email": "zhangsan@example.com"}</textarea>
+                </div>
+                <button class="test-button" onclick="testPOST('/users', 'post-users-body', 'response-post-users')">👤 创建用户</button>
+                <div id="response-post-users" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag post">POST</span>
+                <strong>/login</strong> - 用户登录
+                <p>用户身份验证，返回登录状态和令牌</p>
+                <div class="input-group">
+                    <label>请求体 (JSON):</label>
+                    <textarea id="post-login-body" placeholder='输入登录信息'>{"username": "admin", "password": "password"}</textarea>
+                </div>
+                <button class="test-button" onclick="testPOST('/login', 'post-login-body', 'response-post-login')">🔐 用户登录</button>
+                <div id="response-post-login" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag post">POST</span>
+                <strong>/upload</strong> - 文件上传
+                <p>上传文件到服务器，支持多种文件格式</p>
+                <div class="input-group">
+                    <label>选择文件:</label>
+                    <input type="file" id="upload-file">
+                </div>
+                <button class="test-button" onclick="testFileUpload()">📁 上传文件</button>
+                <div id="response-upload" class="response-area" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- PUT 请求 -->
+        <div class="endpoint-group">
+            <h2>🔄 PUT 请求测试</h2>
+            
+            <div class="endpoint">
+                <span class="method-tag put">PUT</span>
+                <strong>/users/:id</strong> - 更新用户信息
+                <p>更新指定用户的详细信息</p>
+                <div class="input-group">
+                    <label>用户ID:</label>
+                    <input type="text" id="user-id-put" value="123" placeholder="请输入要更新的用户ID">
+                </div>
+                <div class="input-group">
+                    <label>更新数据 (JSON):</label>
+                    <textarea id="put-users-body" placeholder='请输入更新的用户数据'>{"name": "李四", "email": "lisi@example.com", "age": 30}</textarea>
+                </div>
+                <button class="test-button" onclick="testUserPUT()">✏️ 更新用户</button>
+                <div id="response-put-user" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag put">PUT</span>
+                <strong>/settings</strong> - 更新系统设置
+                <p>修改应用程序的全局配置</p>
+                <div class="input-group">
+                    <label>设置数据 (JSON):</label>
+                    <textarea id="put-settings-body" placeholder='请输入设置配置'>{"theme": "dark", "language": "zh-CN", "notifications": true}</textarea>
+                </div>
+                <button class="test-button" onclick="testPOST('/settings', 'put-settings-body', 'response-put-settings', 'PUT')">⚙️ 更新设置</button>
+                <div id="response-put-settings" class="response-area" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- DELETE 请求 -->
+        <div class="endpoint-group">
+            <h2>🗑️ DELETE 请求测试</h2>
+            
+            <div class="endpoint">
+                <span class="method-tag delete">DELETE</span>
+                <strong>/users/:id</strong> - 删除用户
+                <p>永久删除指定的用户账户</p>
+                <div class="input-group">
+                    <label>用户ID:</label>
+                    <input type="text" id="user-id-delete" value="123" placeholder="请输入要删除的用户ID">
+                </div>
+                <button class="test-button danger" onclick="testUserDELETE()">🗑️ 删除用户</button>
+                <div id="response-delete-user" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag delete">DELETE</span>
+                <strong>/files/:filename</strong> - 删除文件
+                <p>从服务器删除指定的文件</p>
+                <div class="input-group">
+                    <label>文件名:</label>
+                    <input type="text" id="delete-filename" placeholder="请输入要删除的文件名">
+                </div>
+                <button class="test-button danger" onclick="testFileDELETE()">📄 删除文件</button>
+                <div id="response-delete-file" class="response-area" style="display:none;"></div>
+            </div>
+
+            <div class="endpoint">
+                <span class="method-tag delete">DELETE</span>
+                <strong>/cache</strong> - 清除缓存
+                <p>清空服务器端的所有缓存数据</p>
+                <button class="test-button secondary" onclick="testAPI('DELETE', '/cache', 'response-delete-cache')">🧹 清除缓存</button>
+                <div id="response-delete-cache" class="response-area" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- 特殊测试 -->
+        <div class="endpoint-group">
+            <h2>🧪 特殊功能测试</h2>
+            
+            <div class="endpoint">
+                <span class="method-tag get">GET</span>
+                <strong>/panic</strong> - 错误恢复测试
+                <p>测试服务器的错误处理和恢复机制</p>
+                <button class="test-button secondary" onclick="testAPI('GET', '/panic', 'response-get-panic')">💥 触发错误</button>
+                <div id="response-get-panic" class="response-area" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 通用API测试函数
+        async function testAPI(method, url, responseId = null) {
+            if (!responseId) {
+                responseId = 'response-' + method.toLowerCase() + '-' + url.replace(/[^a-zA-Z0-9]/g, '');
+            }
+            
+            const responseDiv = document.getElementById(responseId);
+            if (!responseDiv) {
+                console.error('Response div not found:', responseId);
+                return;
+            }
+            
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '<span class="status-info">请求中...</span>';
+            
+            try {
+                const response = await fetch(url, { method: method });
+                const text = await response.text();
+                
+                const statusClass = response.ok ? 'status-success' : 'status-error';
+                responseDiv.innerHTML = `<span class="${statusClass}">状态: ${response.status} ${response.statusText}</span>\n\n${text}`;
+            } catch (error) {
+                responseDiv.innerHTML = `<span class="status-error">错误: ${error.message}</span>`;
+            }
+        }
+
+        // 测试用户相关API (GET)
+        async function testUserAPI(method) {
+            const userId = document.getElementById('user-id-get').value;
+            if (!userId) {
+                alert('请输入用户ID');
+                return;
+            }
+            await testAPI(method, `/users/${userId}`, 'response-get-user');
+        }
+
+        // 测试POST请求
+        async function testPOST(url, bodyId, responseId, method = 'POST') {
+            const body = document.getElementById(bodyId).value;
+            const responseDiv = document.getElementById(responseId);
+            
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '<span class="status-info">请求中...</span>';
+            
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: body
+                });
+                const text = await response.text();
+                
+                const statusClass = response.ok ? 'status-success' : 'status-error';
+                responseDiv.innerHTML = `<span class="${statusClass}">状态: ${response.status} ${response.statusText}</span>\n\n${text}`;
+            } catch (error) {
+                responseDiv.innerHTML = `<span class="status-error">错误: ${error.message}</span>`;
+            }
+        }
+
+        // 测试用户PUT请求
+        async function testUserPUT() {
+            const userId = document.getElementById('user-id-put').value;
+            const body = document.getElementById('put-users-body').value;
+            
+            if (!userId) {
+                alert('请输入用户ID');
+                return;
+            }
+            
+            const responseDiv = document.getElementById('response-put-user');
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '<span class="status-info">请求中...</span>';
+            
+            try {
+                const response = await fetch(`/users/${userId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: body
+                });
+                const text = await response.text();
+                
+                const statusClass = response.ok ? 'status-success' : 'status-error';
+                responseDiv.innerHTML = `<span class="${statusClass}">状态: ${response.status} ${response.statusText}</span>\n\n${text}`;
+            } catch (error) {
+                responseDiv.innerHTML = `<span class="status-error">错误: ${error.message}</span>`;
+            }
+        }
+
+        // 测试用户DELETE请求
+        async function testUserDELETE() {
+            const userId = document.getElementById('user-id-delete').value;
+            
+            if (!userId) {
+                alert('请输入用户ID');
+                return;
+            }
+            
+            await testAPI('DELETE', `/users/${userId}`, 'response-delete-user');
+        }
+
+        // 测试文件DELETE请求
+        async function testFileDELETE() {
+            const filename = document.getElementById('delete-filename').value;
+            
+            if (!filename) {
+                alert('请输入文件名');
+                return;
+            }
+            
+            await testAPI('DELETE', `/files/${filename}`, 'response-delete-file');
+        }
+
+        // 测试文件上传
+        async function testFileUpload() {
+            const fileInput = document.getElementById('upload-file');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('请选择一个文件');
+                return;
+            }
+            
+            const responseDiv = document.getElementById('response-upload');
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '<span class="status-info">上传中...</span>';
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    headers: {
+                        'X-Filename': file.name
+                    },
+                    body: file
+                });
+                const text = await response.text();
+                
+                const statusClass = response.ok ? 'status-success' : 'status-error';
+                responseDiv.innerHTML = `<span class="${statusClass}">状态: ${response.status} ${response.statusText}</span>\n\n${text}`;
+            } catch (error) {
+                responseDiv.innerHTML = `<span class="status-error">错误: ${error.message}</span>`;
+            }
+        }
+
+        // 测试文件下载
+        async function testDownload() {
+            const filename = document.getElementById('download-filename').value;
+            
+            if (!filename) {
+                alert('请输入文件名');
+                return;
+            }
+            
+            const responseDiv = document.getElementById('response-download');
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '<span class="status-info">下载中...</span>';
+            
+            try {
+                const response = await fetch(`/download/${filename}`);
+                
+                if (response.ok) {
+                    // 创建下载链接
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    
+                    responseDiv.innerHTML = `<span class="status-success">状态: ${response.status} ${response.statusText}</span>\n\n文件下载成功！`;
+                } else {
+                    const text = await response.text();
+                    responseDiv.innerHTML = `<span class="status-error">状态: ${response.status} ${response.statusText}</span>\n\n${text}`;
+                }
+            } catch (error) {
+                responseDiv.innerHTML = `<span class="status-error">错误: ${error.message}</span>`;
+            }
+        }
+
+        // SSE 连接对象
+        let currentEventSource = null;
+        let sseTimeout = null;
+
+        // 测试SSE
+        function testSSE() {
+            const responseDiv = document.getElementById('response-sse');
+            const startBtn = document.getElementById('sse-start-btn');
+            const stopBtn = document.getElementById('sse-stop-btn');
+            
+            // 如果已有连接，先关闭
+            if (currentEventSource) {
+                stopSSE();
+            }
+            
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '<span class="status-info">连接 SSE...</span>\n';
+            
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            
+            currentEventSource = new EventSource('/events');
+            
+            currentEventSource.onopen = function(event) {
+                if (currentEventSource && currentEventSource.readyState === EventSource.OPEN) {
+                    responseDiv.innerHTML += '<span class="status-success">SSE 连接已建立</span>\n';
+                }
+            };
+            
+            currentEventSource.onmessage = function(event) {
+                // 只有在连接仍然打开时才处理消息
+                if (currentEventSource && currentEventSource.readyState === EventSource.OPEN) {
+                    responseDiv.innerHTML += event.data + '\n';
+                    // 自动滚动到底部
+                    responseDiv.scrollTop = responseDiv.scrollHeight;
+                }
+            };
+            
+            currentEventSource.onerror = function(event) {
+                if (currentEventSource) {
+                    responseDiv.innerHTML += '<span class="status-error">SSE 连接错误或服务器结束</span>\n';
+                    resetSSEButtons();
+                }
+            };
+            
+            // 25秒后自动关闭连接（服务器发送10个事件，每2秒一个，总共约20秒）
+            sseTimeout = setTimeout(() => {
+                if (currentEventSource && currentEventSource.readyState !== EventSource.CLOSED) {
+                    responseDiv.innerHTML += '<span class="status-info">服务器发送完毕，连接自动关闭</span>\n';
+                    stopSSE();
+                }
+            }, 25000);
+        }
+
+        // 停止SSE
+        function stopSSE() {
+            const responseDiv = document.getElementById('response-sse');
+            
+            if (currentEventSource) {
+                currentEventSource.close();
+                currentEventSource = null;
+                responseDiv.innerHTML += '<span class="status-info">SSE 连接已主动关闭</span>\n';
+            }
+            
+            if (sseTimeout) {
+                clearTimeout(sseTimeout);
+                sseTimeout = null;
+            }
+            
+            resetSSEButtons();
+        }
+
+        // 重置SSE按钮状态
+        function resetSSEButtons() {
+            const startBtn = document.getElementById('sse-start-btn');
+            const stopBtn = document.getElementById('sse-stop-btn');
+            
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+            
+            currentEventSource = null;
+        }
+
+        // 测试分块传输
+        async function testChunked() {
+            const responseDiv = document.getElementById('response-chunked');
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = '<span class="status-info">接收分块数据...</span>\n';
+            
+            try {
+                const response = await fetch('/chunked');
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    responseDiv.innerHTML += chunk;
+                }
+                
+                responseDiv.innerHTML += '<span class="status-success">\n分块传输完成</span>';
+            } catch (error) {
+                responseDiv.innerHTML += `<span class="status-error">\n错误: ${error.message}</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
